@@ -7,8 +7,10 @@
 <title>Reverse Maze</title>
 <style>
   body {
-    margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 12px; padding: 10px; box-sizing: border-box;
+    margin: 0; position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column;
+    align-items: center; gap: 12px; box-sizing: border-box;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+             max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     overscroll-behavior: none; touch-action: manipulation;
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
     background: #14161c; color: #e8e8ee; font-family: system-ui, sans-serif;
@@ -19,11 +21,12 @@
     gap: 8px 24px; font-size: 16px; color: #aab;
   }
   #hud b { color: #fff; font-variant-numeric: tabular-nums; }
-  #wrap { position: relative; }
+  html { height: 100%; overflow: hidden; }
+  #wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  #stage { position: relative; }
   /* Scale the maze down to fit the screen while keeping its shape. */
   canvas {
     display: block; border-radius: 6px; box-shadow: 0 8px 30px #0008;
-    width: auto; height: auto; max-width: calc(100vw - 20px); max-height: calc(100dvh - 190px);
     touch-action: none;
   }
   #overlay {
@@ -62,8 +65,9 @@
     <label>Sensitivity <input id="sens" type="range" min="0.2" max="1.5" step="0.1" value="0.6"></label>
   </div>
   <div id="wrap">
-    <canvas id="c"></canvas>
-    <div id="overlay">
+    <div id="stage">
+      <canvas id="c"></canvas>
+      <div id="overlay"></div>
     </div>
   </div>
 
@@ -140,6 +144,7 @@ function loadLevel(i) {
   START = { x: 1, y: 1 };
   GOAL = { x: GW - 2, y: GH - 2 };
   canvas.width = GW * TILE; canvas.height = GH * TILE;
+  fitCanvas();
   document.querySelectorAll('#levels button').forEach((b, j) => b.classList.toggle('active', j === i));
   reset();
   showOverlay(`${L.name}`, `${TAP} to start`,
@@ -155,6 +160,20 @@ const overlay = document.getElementById('overlay');
 const timeEl = document.getElementById('time');
 const bumpsEl = document.getElementById('bumps');
 const sensEl = document.getElementById('sens');
+
+// Scale the maze to fill the space below the header without overflowing (keeps its shape).
+const wrapEl = document.getElementById('wrap');
+function fitCanvas() {
+  const k = Math.min(wrapEl.clientWidth / canvas.width, wrapEl.clientHeight / canvas.height);
+  canvas.style.width = Math.floor(canvas.width * k) + 'px';
+  canvas.style.height = Math.floor(canvas.height * k) + 'px';
+}
+new ResizeObserver(fitCanvas).observe(wrapEl);
+
+// Never let a stray drag scroll/bounce the page (sliders and buttons still work).
+document.addEventListener('touchmove', e => {
+  if (!(e.target.closest && e.target.closest('input'))) e.preventDefault();
+}, { passive: false });
 
 const R = 7; // player radius
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
