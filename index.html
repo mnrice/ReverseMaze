@@ -11,7 +11,7 @@
     align-items: center; gap: 12px; box-sizing: border-box;
     padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
              max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-    overscroll-behavior: none; touch-action: manipulation;
+    overscroll-behavior: none; touch-action: none;
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
     background: #14161c; color: #e8e8ee; font-family: system-ui, sans-serif;
   }
@@ -21,7 +21,7 @@
     gap: 8px 24px; font-size: 16px; color: #aab;
   }
   #hud b { color: #fff; font-variant-numeric: tabular-nums; }
-  html { height: 100%; overflow: hidden; }
+  html { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
   #wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
   #stage { position: relative; }
   /* Scale the maze down to fit the screen while keeping its shape. */
@@ -171,6 +171,11 @@ function fitCanvas() {
 new ResizeObserver(fitCanvas).observe(wrapEl);
 
 // Never let a stray drag scroll/bounce the page (sliders and buttons still work).
+// Cancelling touchstart too stops Android browsers (e.g. DuckDuckGo) from starting their own
+// toolbar-collapse / pull-to-refresh gesture before the page sees the move.
+document.addEventListener('touchstart', e => {
+  if (!(e.target.closest && e.target.closest('button, input, label'))) e.preventDefault();
+}, { passive: false });
 document.addEventListener('touchmove', e => {
   if (!(e.target.closest && e.target.closest('input'))) e.preventDefault();
 }, { passive: false });
